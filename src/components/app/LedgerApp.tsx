@@ -197,7 +197,6 @@ export default function LedgerApp() {
           <p className="small mut">Choose which reminders appear in Settings → Preferences.</p>
         </Dialog>
       )}
-      {!me && <ChatAssistant />}
       {toastMsg && <div className="toast" role="status"><Icon n="check" s={18} />{toastMsg}</div>}
     </div>
   );
