@@ -41,6 +41,7 @@ jobs:
             --region "$REGION" \
             --service-account sites-runtime@lr-technology-sites.iam.gserviceaccount.com \
             --allow-unauthenticated \
+            --set-env-vars BLOB_BUCKET=lr-technology-sites-data \
             --min-instances 0 \
             --max-instances 1 \
             --cpu-throttling \

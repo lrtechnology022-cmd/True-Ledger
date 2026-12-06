@@ -25,7 +25,7 @@ export function ThemeButton({ className = "ib" }: { className?: string }) {
   );
 }
 
-export default function SiteHeader() {
+export default function SiteHeader({ role = null }: { role?: "user" | "admin" | null }) {
   const [open, setOpen] = useState(false);
   return (
     <header className="wrap top">
@@ -33,7 +33,9 @@ export default function SiteHeader() {
         <Link href="/" aria-label="True Ledger home" style={{ textDecoration: "none" }}><Wordmark size={42} /></Link>
         <nav className={"nav" + (open ? " open" : "")} onClick={() => setOpen(false)}>
           {LINKS.map(([h, l]) => <a key={h} className="tl" href={h}>{l}</a>)}
-          <Link className="btn" href="/app"><Icon n="zap" s={17} />Open the app</Link>
+          {role === "admin" ? <Link className="btn" href="/admin"><Icon n="shield" s={17} />Admin dashboard</Link>
+            : role === "user" ? <Link className="btn" href="/app"><Icon n="wallet" s={17} />My ledger</Link>
+            : <><Link className="btn g login-btn" href="/login"><Icon n="lock" s={17} />Log in</Link><Link className="btn" href="/login?mode=signup"><Icon n="zap" s={17} />Get started free</Link></>}
         </nav>
         <div className="row" style={{ gap: 8, flexWrap: "nowrap" }}>
           <ThemeButton />

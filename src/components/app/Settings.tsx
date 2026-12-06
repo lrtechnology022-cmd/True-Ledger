@@ -4,6 +4,7 @@ import Icon, { type IconName } from "../Icon";
 import { type Ledger, IC, EC, blank, download, today } from "@/lib/ledger";
 import { makeBackup, readBackup } from "@/lib/backup";
 import { type Ctx } from "./ui";
+import { ChangePassword } from "../auth/AdminDashboard";
 
 const TABS: [string, string, IconName][] = [["profile", "Profile", "user"], ["prefs", "Preferences", "settings"], ["data", "Data & backup", "shield"], ["privacy", "Privacy", "lock"]];
 
@@ -11,12 +12,13 @@ export default function Settings({ c, sub, setSub, onRestore, onReset }: { c: Ct
   const { L, set } = c, p = L.profile;
   const tab = TABS.some((t) => t[0] === sub) ? sub : "profile";
   const prof = (k: keyof typeof p) => (e: React.FocusEvent<HTMLInputElement>) => { const v = e.target.value.trim(); if (v !== (p[k] || "")) set((x) => ({ ...x, profile: { ...x.profile, [k]: v } }), "Saved"); };
+  const [pwOpen, setPwOpen] = useState(false);
   const nm = p.name || "Your name", ini = nm.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <div className="page">
       <div className="hx" style={{ alignItems: "center" }}>
-        <div className="row" style={{ gap: 14, flexWrap: "nowrap" }}><span className="av" style={{ width: 58, height: 58, fontSize: 20, background: "rgba(255,255,255,.22)", color: "#fff" }}>{ini}</span><div><div className="big" style={{ fontSize: 26 }}>{nm}</div><div className="sub">{p.email || p.mobile || "Private ledger on this device"}</div></div></div>
+        <div className="row" style={{ gap: 14, flexWrap: "nowrap" }}><span className="av" style={{ width: 58, height: 58, fontSize: 20, background: "rgba(255,255,255,.22)", color: "#fff" }}>{ini}</span><div><div className="big" style={{ fontSize: 26 }}>{nm}</div><div className="sub">{p.email || p.mobile || "Private ledger"}</div></div></div>
         {L.demo && <span className="pill" style={{ "--c": "#fff", background: "rgba(255,255,255,.2)" } as React.CSSProperties}>Demo</span>}
       </div>
       <div className="seg" style={{ marginBottom: 14 }}>{TABS.map(([k, l, n]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setSub(k)}><Icon n={n} s={16} />{l}</button>)}</div>
@@ -24,7 +26,7 @@ export default function Settings({ c, sub, setSub, onRestore, onReset }: { c: Ct
       {tab === "profile" && (
         <div className="card" key={"pr" + L.demo}>
           <h2><Icon n="user" />Personal details</h2>
-          <p className="mut small" style={{ marginTop: -6 }}>Used on your reports. Saved on this device only.</p>
+          <p className="mut small" style={{ marginTop: -6 }}>Used on your reports. Saved privately in your account.</p>
           <div className="fg2">
             <div><label>Full name</label><input defaultValue={p.name} maxLength={60} onBlur={prof("name")} autoComplete="name" /></div>
             <div><label>Email</label><input type="email" defaultValue={p.email} onBlur={prof("email")} autoComplete="email" /></div>
@@ -32,6 +34,8 @@ export default function Settings({ c, sub, setSub, onRestore, onReset }: { c: Ct
             <div><label>City</label><input defaultValue={p.city} onBlur={prof("city")} /></div>
             <div><label>State</label><input defaultValue={p.state} onBlur={prof("state")} /></div>
           </div>
+          {!L.demo && <div className="row" style={{ marginTop: 16, gap: 8 }}><button className="btn g" onClick={() => setPwOpen(true)}><Icon n="key" s={16} />Change password</button><button className="btn g" onClick={onReset}><Icon n="logout" s={16} />Log out</button></div>}
+          {pwOpen && <ChangePassword onClose={() => setPwOpen(false)} done={() => { setPwOpen(false); c.toast("Password changed"); }} />}
         </div>
       )}
       {tab === "prefs" && <Prefs c={c} />}
@@ -39,9 +43,9 @@ export default function Settings({ c, sub, setSub, onRestore, onReset }: { c: Ct
       {tab === "privacy" && (
         <>
           <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))" }}>
-            {([["phone", "Data stays here", "Your records are stored in this browser on this device. They are not sent to any server."], ["lock", "Locked backups", "Backups are sealed with AES-256 and your passphrase."], ["shield", "No PIN, password or OTP", "True Ledger never asks for them. Never share them with anyone."]] as [IconName, string, string][]).map(([n, t, d]) => <div className="card" key={t}><span className="gi" style={{ "--c": "#087F5B", width: 44, height: 44 } as React.CSSProperties}><Icon n={n} s={22} /></span><h3 style={{ fontSize: 16, margin: "12px 0 4px" }}>{t}</h3><p className="mut small" style={{ margin: 0 }}>{d}</p></div>)}
+            {([["cloud", "Private to your account", "Your ledger is saved in your account on Google Cloud (Mumbai region). Only you can open it, not even the Super admin."], ["lock", "Locked backups", "Backups are sealed with AES-256 and your passphrase."], ["shield", "No PIN, password or OTP", "True Ledger never asks for them. Never share them with anyone."]] as [IconName, string, string][]).map(([n, t, d]) => <div className="card" key={t}><span className="gi" style={{ "--c": "#087F5B", width: 44, height: 44 } as React.CSSProperties}><Icon n={n} s={22} /></span><h3 style={{ fontSize: 16, margin: "12px 0 4px" }}>{t}</h3><p className="mut small" style={{ margin: 0 }}>{d}</p></div>)}
           </div>
-          <div className="note">Because your data lives only in this browser, clearing your browser data or losing your phone will remove it. Save a backup from <b>Data &amp; backup</b> regularly.</div>
+          <div className="note">Log in on any phone or computer to see the same ledger. A locked backup file from <b>Data &amp; backup</b> is still a good idea for your own records.</div>
         </>
       )}
     </div>
@@ -90,7 +94,7 @@ function Data({ c, onRestore, onReset }: { c: Ctx; onRestore: (L: Ledger) => voi
   };
   const check = async () => {
     if (!file) return setRm("Choose your backup file first.");
-    try { const d = await readBackup(await file.text(), rpw); setFound(d); setRm(`Backup found: ${d.acc.length} accounts and ${d.tx.length} entries. Press Restore to replace the data on this device.`); }
+    try { const d = await readBackup(await file.text(), rpw); setFound(d); setRm(`Backup found: ${d.acc.length} accounts and ${d.tx.length} entries. Press Restore to replace the ledger in your account.`); }
     catch (e) { setFound(null); setRm((e as Error).message); }
   };
   return (
@@ -105,7 +109,7 @@ function Data({ c, onRestore, onReset }: { c: Ctx; onRestore: (L: Ledger) => voi
       </div>
       <div className="card">
         <h2><Icon n="upload" />Restore a backup</h2>
-        <p className="mut small" style={{ marginTop: -6 }}>Restoring replaces all data on this device.</p>
+        <p className="mut small" style={{ marginTop: -6 }}>Restoring replaces the ledger in your account.</p>
         <input type="file" accept=".json,application/json" onChange={(e) => { setFile(e.target.files?.[0] || null); setFound(null); setRm(""); }} />
         <label>Passphrase (if you set one)</label><input type="password" value={rpw} onChange={(e) => setRpw(e.target.value)} autoComplete="off" style={{ maxWidth: 360 }} />
         <div className="row" style={{ marginTop: 12 }}><button className="btn g" onClick={check}><Icon n="search" s={16} />Check backup</button>{found && <button className="btn" onClick={() => onRestore(found)}><Icon n="check" s={16} />Restore</button>}</div>
@@ -114,11 +118,11 @@ function Data({ c, onRestore, onReset }: { c: Ctx; onRestore: (L: Ledger) => voi
       {!L.demo && (
         <div className="card" style={{ borderColor: "#E5484D" }}>
           <h2 style={{ color: "#E5484D" }}><Icon n="trash" />Clear all data</h2>
-          <p className="mut small" style={{ marginTop: -6 }}>Removes every account, entry, loan, P2P record and budget from this device. This cannot be undone, so back up first.</p>
+          <p className="mut small" style={{ marginTop: -6 }}>Removes every account, entry, loan, P2P record and budget from your account. This cannot be undone, so back up first.</p>
           <div className="row"><input value={clr} onChange={(e) => setClr(e.target.value)} placeholder="Type CLEAR to confirm" style={{ maxWidth: 240 }} /><button className="btn danger" disabled={clr.trim() !== "CLEAR"} onClick={() => { set(() => ({ ...blank(), profile: L.profile, prefs: L.prefs }), "All data cleared"); setClr(""); }}>Clear everything</button></div>
         </div>
       )}
-      <div className="card"><h2><Icon n="logout" />{L.demo ? "Leave the demo" : "Start over"}</h2><p className="mut small" style={{ marginTop: -6 }}>{L.demo ? "Nothing from the demo is saved." : "Go back to the welcome screen. Your saved ledger stays on this device."}</p><button className="btn g" onClick={onReset}>{L.demo ? "Exit demo" : "Back to welcome screen"}</button></div>
+      <div className="card"><h2><Icon n="logout" />{L.demo ? "Leave the demo" : "Log out"}</h2><p className="mut small" style={{ marginTop: -6 }}>{L.demo ? "Nothing from the demo is saved." : "Your ledger stays saved in your account. Log in again on any device."}</p><button className="btn g" onClick={onReset}>{L.demo ? "Exit demo" : "Log out"}</button></div>
     </>
   );
 }

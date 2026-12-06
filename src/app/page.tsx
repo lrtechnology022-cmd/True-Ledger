@@ -7,6 +7,7 @@ import SiteHeader from "@/components/site/SiteHeader";
 import LiveDemo from "@/components/site/LiveDemo";
 import Reveal from "@/components/site/Reveal";
 import ChatAssistant from "@/components/site/ChatAssistant";
+import { current } from "@/lib/auth";
 
 const FEATURES: [IconName, string, string, string][] = [
   ["grid", "#087F5B", "Live dashboard", "Balance, income, expenses, upcoming EMIs and savings rate for any month, with charts that explain themselves."],
@@ -19,15 +20,15 @@ const FEATURES: [IconName, string, string, string][] = [
   ["shield", "#0B1F3A", "Locked backups", "AES-256 encrypted backup files let you move to a new phone without losing anything."],
 ];
 const PRIV: [IconName, string, string][] = [
-  ["phone", "Data stays on your device", "Your records live in your phone or browser, not on our servers."],
+  ["cloud", "Private to your account", "Your ledger is saved in your own account on Google Cloud, Mumbai region. Only you can open it."],
   ["lock", "End-to-end locked backups", "Backups are sealed with AES-256 and a passphrase only you know."],
   ["shield", "No PIN, password or OTP", "We never ask for them and never connect to your bank login."],
-  ["key", "You hold the key", "Your passphrase never leaves your device. Keep it safe."],
+  ["key", "Not even the admin", "The Super admin manages accounts but can never see your entries, balances or loans."],
 ];
 const WHY: [IconName, string, string, string][] = [
   ["rupee", "#087F5B", "Made for India", "Rupee formatting, UPI, EMIs and person-to-person loans are built in, not bolted on."],
   ["percent", "#B7791F", "Honest accounting", "Principal repaid is not an expense, and transfers are not spending. Your numbers stay true."],
-  ["zap", "#E5484D", "Quick to start", "No sign-up and no bank linking. Open it and start tracking in two minutes."],
+  ["zap", "#E5484D", "Quick to start", "A free account in one minute, no bank linking. Start tracking in two minutes."],
   ["phone", "#0E9F8E", "Every screen", "Laptop, tablet or phone, with an app-like feel and dark mode."],
   ["users", "#8B5CF6", "For the whole family", "Record who spent what and see spending by family member."],
   ["bell", "#1F5FA8", "Reminders that matter", "Due EMIs, budget warnings, P2P dues and backup reminders in one bell."],
@@ -35,15 +36,15 @@ const WHY: [IconName, string, string, string][] = [
 const PLANS = [
   { n: "Free", p: "₹0", s: "forever", d: "Everything you need to track your money today.", f: ["Unlimited accounts and entries", "EMI and loan manager", "P2P lending and budgets", "Monthly reports and CSV", "Locked backups"], cta: "Start free", live: true },
   { n: "Plus", p: "Soon", s: "", d: "For people who want deeper insight.", f: ["Everything in Free", "Recurring entries", "Advanced reports", "Yearly summaries"], pop: true },
-  { n: "Premium", p: "Soon", s: "", d: "Your ledger on all your devices.", f: ["Everything in Plus", "Multi-device sync", "Bill and document storage", "Priority support"] },
+  { n: "Premium", p: "Soon", s: "", d: "Your ledger on all your devices.", f: ["Everything in Plus", "Shared ledger with your CA", "Bill and document storage", "Priority support"] },
   { n: "Family", p: "Soon", s: "", d: "One household, many members.", f: ["Everything in Premium", "Shared household budgets", "Spending by member", "Up to 6 people"] },
 ];
 const FAQ = [
   ["Do I need to link my bank account?", "No. True Ledger never connects to your bank and never asks for a UPI PIN, banking password or OTP. You add entries yourself, which keeps you in full control."],
-  ["Where is my data stored?", "On your own device, in your browser's storage. Nothing is sent to our servers. Save a locked backup file regularly so you can restore it on a new phone."],
+  ["Where is my data stored?", "In your own True Ledger account, on Google Cloud in the Mumbai region. Log in on any phone or computer and you see the same ledger. Only you can open it: the Super admin can manage accounts but cannot see your entries. You can also download a locked backup file any time."],
   ["How are EMIs counted?", "Each EMI is split into principal and interest. Only the interest is an expense; the principal lowers your loan balance. That way nothing is counted twice."],
   ["Can my family use it?", "Yes. Add family members and choose who spent each time you add an expense. The dashboard shows spending by person."],
-  ["Is it really free?", "Yes. Every feature you see today is free. Paid plans with sync across devices are planned and will be announced before launch."],
+  ["Is it really free?", "Yes. Every feature you see today is free, including your account and sync across devices. Paid plans with extra features are planned and will be announced before launch."],
   ["How do I install it on my phone?", "Open True Ledger in Chrome or Safari, then choose Add to Home screen. It opens full-screen like an app."],
 ];
 
@@ -58,12 +59,13 @@ export default async function Home() {
   const host = h.get("x-forwarded-host") || h.get("host") || "localhost:3000";
   const proto = h.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const appUrl = `${proto}://${host}/app`;
+  const s = await current().catch(() => null), role = s ? (s.k === "a" ? "admin" : "user") : null;
   const qr = await QRCode.toString(appUrl, { type: "svg", margin: 0, color: { dark: "#0B1F3A", light: "#ffffff" } });
 
   return (
     <div className="site">
       <div className="aurora" /><div className="grid-bg" />
-      <SiteHeader />
+      <SiteHeader role={role} />
       <main>
         <section className="wrap hero">
           <div>
@@ -75,7 +77,7 @@ export default async function Home() {
               <Link className="btn g lg" href="/app?demo=1"><Icon n="play" s={16} />Try the live demo</Link>
             </div>
             <div className="trust">
-              <span><Icon n="lock" s={17} />No bank login</span><span><Icon n="phone" s={17} />Data stays on your device</span><span><Icon n="check" s={17} />No sign-up</span>
+              <span><Icon n="lock" s={17} />No bank login</span><span><Icon n="cloud" s={17} />Private account, any device</span><span><Icon n="check" s={17} />Free to start</span>
             </div>
           </div>
           <div className="hero-r">
@@ -163,7 +165,7 @@ export default async function Home() {
         <section className="wrap sec">
           <div className="cta reveal">
             <h2>Know where every rupee goes.</h2>
-            <p>Start your private ledger in two minutes. Free, no sign-up.</p>
+            <p>Start your private ledger in two minutes. Free account, no bank login.</p>
             <div className="row" style={{ justifyContent: "center", gap: 12 }}>
               <Link className="btn gold lg" href="/app"><Icon n="zap" s={18} />Start tracking free</Link>
               <Link className="btn lg glass" href="/app?demo=1" style={{ background: "rgba(255,255,255,.16)", border: "1px solid rgba(255,255,255,.35)", boxShadow: "none" }}>Try the demo</Link>
@@ -177,14 +179,14 @@ export default async function Home() {
           <div className="cols">
             <div><Wordmark size={48} /><p style={{ margin: "14px 0 0", maxWidth: 340 }}>Every rupee in, every rupee out, every EMI due. Simple, private money tracking for Indian households.</p></div>
             <div><h4>Explore</h4><a className="fl" href="#features">Features</a><a className="fl" href="#how">How it works</a><a className="fl" href="#privacy">Privacy</a><a className="fl" href="#plans">Plans</a><a className="fl" href="#faq">FAQ</a></div>
-            <div><h4>Get started</h4><Link className="fl" href="/app">Open the app</Link><Link className="fl" href="/app?demo=1">Try the demo</Link><a className="fl" href="#download">On your phone</a></div>
-            <div><h4>Stay safe</h4><p style={{ margin: 0 }}>True Ledger never asks for your UPI PIN, banking password or OTP. Your data stays on your device.</p></div>
+            <div><h4>Get started</h4><Link className="fl" href="/login">Log in</Link><Link className="fl" href="/login?mode=signup">Create account</Link><Link className="fl" href="/app">Open the app</Link><Link className="fl" href="/app?demo=1">Try the demo</Link><a className="fl" href="#download">On your phone</a></div>
+            <div><h4>Stay safe</h4><p style={{ margin: 0 }}>True Ledger never asks for your UPI PIN, banking password or OTP. Your ledger is private to your account.</p></div>
           </div>
           <div className="bot"><span>© {new Date().getFullYear()} L R Technology Services Pvt. Ltd. All rights reserved.</span><LrCredit /></div>
         </div>
       </footer>
       <Reveal />
-      <ChatAssistant />
+      {!role && <ChatAssistant />}
     </div>
   );
 }

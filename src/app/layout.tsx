@@ -7,7 +7,7 @@ const head = Space_Grotesk({ subsets: ["latin"], weight: ["500", "700"], variabl
 
 export const metadata: Metadata = {
   title: "True Ledger – Income, Expense & EMI Tracker",
-  description: "Track salary, spending, bank accounts, UPI, loans, EMIs and money you lend or borrow. Private by design: your data stays on your device.",
+  description: "Track salary, spending, bank accounts, UPI, loans, EMIs and money you lend or borrow. Private by design: your ledger is visible only to you.",
   applicationName: "True Ledger",
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "True Ledger", statusBarStyle: "default" },

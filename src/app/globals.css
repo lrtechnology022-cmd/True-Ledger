@@ -428,3 +428,14 @@ dialog.dlg[open] { animation: pop .22s ease }
   body.chat-open .fstack { display: none } .fstack .tip { width: 190px; font-size: 12.5px }
 }
 @media print { .chat, .fstack { display: none !important } }
+
+/* ---------- Super admin dashboard ---------- */
+.adm { min-height: 100vh; min-height: 100dvh }
+.adm .adm-bar { margin: 0; padding: 12px max(20px, calc((100vw - 1180px) / 2)) }
+.adm-main { width: min(1180px, 100%); margin: 0 auto; padding: 20px }
+.adm-help { margin: 0; padding-left: 18px; display: grid; gap: 10px; font-size: 14px; color: var(--mut) }
+.adm-help b { color: var(--ink) }
+@media (max-width: 640px) { .hide-sm { display: none } .adm-main { padding: 14px } }
+.sync { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 99px; white-space: nowrap; color: var(--inc); background: color-mix(in srgb, var(--inc) 12%, transparent) }
+.sync.saving { color: var(--mut); background: var(--bg2) }
+.sync.error { color: var(--exp); background: color-mix(in srgb, var(--exp) 12%, transparent) }
