@@ -1,44 +1,20 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 import QRCode from "qrcode";
-import Icon, { type IconName } from "@/components/Icon";
-import { GradIcon, LrCredit, Wordmark } from "@/components/Brand";
+import Icon, { P, type IconName } from "@/components/Icon";
+import { GradIcon, LrCredit, Wordmark, setBanks } from "@/components/Brand";
+import Presence from "@/components/site/Presence";
+import { getSite } from "@/lib/admin";
+import { FEATS, HERO_T, PLAN_ICONS, priceTxt } from "@/lib/site";
 import SiteHeader from "@/components/site/SiteHeader";
 import LiveDemo from "@/components/site/LiveDemo";
 import Reveal from "@/components/site/Reveal";
 import ChatAssistant from "@/components/site/ChatAssistant";
 import { current } from "@/lib/auth";
 
-const FEATURES: [IconName, string, string, string][] = [
-  ["grid", "#087F5B", "Live dashboard", "Balance, income, expenses, upcoming EMIs and savings rate for any month, with charts that explain themselves."],
-  ["bank", "#1F5FA8", "Banks, UPI and cash", "Every account in one place. UPI is recorded once, against the account that actually paid."],
-  ["cash", "#067A55", "Income and expenses", "Ready categories for salary, freelance, rent, food, fuel, bills and more. Add your own."],
-  ["percent", "#B7791F", "EMI and loan manager", "Each EMI splits into principal and interest, so reports never double count."],
-  ["users", "#8B5CF6", "Money lent and borrowed", "Person-to-person loans with interest, fees, due dates and repayment history."],
-  ["target", "#E5484D", "Budgets and goals", "Alerts at 75%, 90% and 100%, plus a monthly savings target you can watch grow."],
-  ["chart", "#0E9F8E", "Monthly reports", "All accounts, bank-wise, cash or one account. Download as CSV for Excel or Sheets."],
-  ["shield", "#0B1F3A", "Locked backups", "AES-256 encrypted backup files let you move to a new phone without losing anything."],
-];
-const PRIV: [IconName, string, string][] = [
-  ["cloud", "Private to your account", "Your ledger is saved in your own account on Google Cloud, Mumbai region. Only you can open it."],
-  ["lock", "End-to-end locked backups", "Backups are sealed with AES-256 and a passphrase only you know."],
-  ["shield", "No PIN, password or OTP", "We never ask for them and never connect to your bank login."],
-  ["key", "Not even the admin", "The Super admin manages accounts but can never see your entries, balances or loans."],
-];
-const WHY: [IconName, string, string, string][] = [
-  ["rupee", "#087F5B", "Made for India", "Rupee formatting, UPI, EMIs and person-to-person loans are built in, not bolted on."],
-  ["percent", "#B7791F", "Honest accounting", "Principal repaid is not an expense, and transfers are not spending. Your numbers stay true."],
-  ["zap", "#E5484D", "Quick to start", "A free account in one minute, no bank linking. Start tracking in two minutes."],
-  ["phone", "#0E9F8E", "Every screen", "Laptop, tablet or phone, with an app-like feel and dark mode."],
-  ["users", "#8B5CF6", "For the whole family", "Record who spent what and see spending by family member."],
-  ["bell", "#1F5FA8", "Reminders that matter", "Due EMIs, budget warnings, P2P dues and backup reminders in one bell."],
-];
-const PLANS = [
-  { n: "Free", p: "₹0", s: "forever", d: "Everything you need to track your money today.", f: ["Unlimited accounts and entries", "EMI and loan manager", "P2P lending and budgets", "Monthly reports and CSV", "Locked backups"], cta: "Start free", live: true },
-  { n: "Plus", p: "Soon", s: "", d: "For people who want deeper insight.", f: ["Everything in Free", "Recurring entries", "Advanced reports", "Yearly summaries"], pop: true },
-  { n: "Premium", p: "Soon", s: "", d: "Your ledger on all your devices.", f: ["Everything in Plus", "Shared ledger with your CA", "Bill and document storage", "Priority support"] },
-  { n: "Family", p: "Soon", s: "", d: "One household, many members.", f: ["Everything in Premium", "Shared household budgets", "Spending by member", "Up to 6 people"] },
-];
+const FC = ["#ffffff", "#1F5FA8", "#067A55", "#B7791F", "#8B5CF6", "#E5484D", "#0E9F8E", "#0B1F3A"];
+const WC = ["#087F5B", "#B7791F", "#E5484D", "#0E9F8E", "#8B5CF6", "#1F5FA8"];
+const ic = (i: string) => (i in P ? i : "star") as IconName;
 const FAQ = [
   ["Do I need to link my bank account?", "No. True Ledger never connects to your bank and never asks for a UPI PIN, banking password or OTP. You add entries yourself, which keeps you in full control."],
   ["Where is my data stored?", "In your own True Ledger account, on Google Cloud in the Mumbai region. Log in on any phone or computer and you see the same ledger. Only you can open it: the Super admin can manage accounts but cannot see your entries. You can also download a locked backup file any time."],
@@ -60,20 +36,24 @@ export default async function Home() {
   const proto = h.get("x-forwarded-proto") || (host.startsWith("localhost") ? "http" : "https");
   const appUrl = `${proto}://${host}/app`;
   const s = await current().catch(() => null), role = s ? (s.k === "a" ? "admin" : "user") : null;
+  const site = await getSite();
+  setBanks(site.banks);
+  const F = site.features;
   const qr = await QRCode.toString(appUrl, { type: "svg", margin: 0, color: { dark: "#0B1F3A", light: "#ffffff" } });
 
   return (
     <div className="site">
       <div className="aurora" /><div className="grid-bg" />
+      {site.announce && <div className="annbar">{site.announce}</div>}
       <SiteHeader role={role} />
       <main>
         <section className="wrap hero">
           <div>
             <span className="eyebrow"><b>NEW</b>Free, private money tracking for India</span>
-            <h1>Every rupee in, every rupee out, <span className="gr">every EMI due.</span></h1>
-            <p className="lead">Track salary, spending, bank accounts, UPI, loans and money you lend or borrow, all on one beautiful screen. No bank passwords, no guesswork.</p>
+            <h1>{site.hero.t === HERO_T ? <>Every rupee in, every rupee out, <span className="gr">every EMI due.</span></> : site.hero.t}</h1>
+            <p className="lead">{site.hero.s}</p>
             <div className="row" style={{ gap: 12 }}>
-              <Link className="btn lg" href="/app"><Icon n="zap" s={18} />Start tracking free</Link>
+              <Link className="btn lg" href={role ? (role === "admin" ? "/admin" : "/app") : "/login?mode=signup"}><Icon n="zap" s={18} />Start tracking free</Link>
               <Link className="btn g lg" href="/app?demo=1"><Icon n="play" s={16} />Try the live demo</Link>
             </div>
             <div className="trust">
@@ -97,14 +77,13 @@ export default async function Home() {
         <section id="features" className="wrap sec">
           <div className="sec-h reveal"><span className="kick">Features</span><h2>Built for how India pays</h2><p>Everything you earn, spend, owe and are owed, on one screen.</p></div>
           <div className="bento">
-            <div className="card hl wide reveal">
-              <GradIcon n="grid" c="#ffffff" />
-              <h3>Your whole money picture, live</h3>
-              <p>Balance across every account, this month&apos;s income and spending, upcoming EMIs and your savings rate. Tap any number to see what is behind it.</p>
+            {F[0] && <div className="card hl wide reveal">
+              <GradIcon n={ic(F[0].i)} c="#ffffff" />
+              <h3>{F[0].t}</h3>
+              <p>{F[0].p}</p>
               <div className="mini-bars" aria-hidden="true">{[38, 62, 45, 80, 52, 90, 66, 74, 58, 96, 70, 84].map((v, i) => <i key={i} style={{ height: v + "%" }} />)}</div>
-            </div>
-            {FEATURES.slice(1, 3).map(([n, c, t, p]) => <div key={t} className="card reveal"><GradIcon n={n} c={c} /><h3>{t}</h3><p>{p}</p></div>)}
-            {FEATURES.slice(3).map(([n, c, t, p], i) => <div key={t} className={"card reveal" + (i === 4 ? " full" : "")}><GradIcon n={n} c={c} /><h3>{t}</h3><p>{p}</p></div>)}
+            </div>}
+            {F.slice(1).map((x, i) => <div key={i} className={"card reveal" + (F.length === 8 && i === 6 ? " full" : "")}><GradIcon n={ic(x.i)} c={FC[(i + 1) % 8]} /><h3>{x.t}</h3><p>{x.p}</p></div>)}
           </div>
         </section>
 
@@ -120,29 +99,32 @@ export default async function Home() {
         <section id="privacy" className="wrap sec">
           <div className="dark-band reveal">
             <div className="sec-h"><span className="kick">Private by design</span><h2 style={{ color: "#fff" }}>Your money details stay yours</h2><p>Security comes first, at every step.</p></div>
-            <div className="priv">{PRIV.map(([n, t, p]) => <div key={t}><GradIcon n={n} c="#0E9F8E" /><h3>{t}</h3><p>{p}</p></div>)}</div>
+            <div className="priv">{site.privacy.map((x, i) => <div key={i}><GradIcon n={ic(x.i)} c="#0E9F8E" /><h3>{x.t}</h3><p>{x.p}</p></div>)}</div>
           </div>
         </section>
 
         <section id="why" className="wrap sec">
           <div className="sec-h reveal"><span className="kick">Why True Ledger</span><h2>Clear numbers. Honest accounting.</h2><p>Your data in your hands.</p></div>
-          <div className="why">{WHY.map(([n, c, t, p]) => <div key={t} className="card reveal"><GradIcon n={n} c={c} s={22} /><div><h3>{t}</h3><p>{p}</p></div></div>)}</div>
+          <div className="why">{site.why.map((x, i) => <div key={i} className="card reveal"><GradIcon n={ic(x.i)} c={WC[i % 6]} s={22} /><div><h3>{x.t}</h3><p>{x.p}</p></div></div>)}</div>
         </section>
 
         <section id="plans" className="wrap sec">
-          <div className="sec-h reveal"><span className="kick">Plans</span><h2>Free today. More on the way.</h2><p>Every feature you see is free. Paid plans will be announced before launch.</p></div>
+          <div className="sec-h reveal"><span className="kick">Plans</span><h2>Start free. Upgrade when you need more.</h2><p>Every plan keeps your ledger private. Pay by UPI or online, and switch any time.</p></div>
           <div className="plans">
-            {PLANS.map((p, i) => (
-              <div key={p.n} className={"card plan reveal" + (p.pop ? " pop" : "")}>
-                {p.pop && <span className="tag">MOST POPULAR</span>}
-                <GradIcon n={(["zap", "chart", "star", "users"] as IconName[])[i]} c={["#087F5B", "#0E9F8E", "#8B5CF6", "#B7791F"][i]} s={22} />
-                <h3>{p.n}</h3>
-                <div className="price">{p.p} {p.s && <small>{p.s}</small>}</div>
-                <p className="mut" style={{ margin: 0 }}>{p.d}</p>
-                <ul>{p.f.map((f) => <li key={f}><Icon n="check" s={16} />{f}</li>)}</ul>
-                {p.live ? <Link className="btn block" href="/app">{p.cta}</Link> : <span className="btn g block" aria-disabled="true" style={{ cursor: "default" }}>Coming soon</span>}
-              </div>
-            ))}
+            {site.plans.map((p, i) => {
+              const ft = FEATS.filter((f) => p.ft.includes(f.k)).map((f) => f.l).concat(p.f);
+              return (
+                <div key={p.id} className={"card plan reveal" + (p.pop ? " pop" : "")}>
+                  {p.pop && <span className="tag">MOST POPULAR</span>}
+                  <GradIcon n={PLAN_ICONS[i % 4]} c={["#087F5B", "#0E9F8E", "#8B5CF6", "#B7791F"][i % 4]} s={22} />
+                  <h3>{p.n}</h3>
+                  <div className="price">{priceTxt(p) || <small>Price on request</small>}</div>
+                  <p className="mut" style={{ margin: 0 }}>{p.d}</p>
+                  <ul>{ft.slice(0, 8).map((f) => <li key={f}><Icon n="check" s={16} />{f}</li>)}</ul>
+                  <Link className={"btn block" + (p.id === "free" ? "" : " g")} href={role === "user" ? "/app" : "/login?mode=signup"}>{p.id === "free" ? "Start free" : "Choose " + p.n}</Link>
+                </div>
+              );
+            })}
           </div>
         </section>
 
@@ -186,6 +168,7 @@ export default async function Home() {
         </div>
       </footer>
       <Reveal />
+      <Presence />
       {!role && <ChatAssistant />}
     </div>
   );

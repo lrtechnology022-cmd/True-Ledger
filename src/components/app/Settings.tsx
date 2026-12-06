@@ -5,24 +5,48 @@ import { type Ledger, IC, EC, blank, download, today } from "@/lib/ledger";
 import { makeBackup, readBackup } from "@/lib/backup";
 import { type Ctx } from "./ui";
 import { ChangePassword } from "../auth/AdminDashboard";
+import PlanTab, { readImage } from "./Plan";
+import { planName } from "@/lib/site";
 
-const TABS: [string, string, IconName][] = [["profile", "Profile", "user"], ["prefs", "Preferences", "settings"], ["data", "Data & backup", "shield"], ["privacy", "Privacy", "lock"]];
+const TABS: [string, string, IconName][] = [["profile", "Profile", "user"], ["plan", "Plan", "star"], ["prefs", "Preferences", "settings"], ["data", "Data & backup", "shield"], ["privacy", "Privacy", "lock"]];
 
 export default function Settings({ c, sub, setSub, onRestore, onReset }: { c: Ctx; sub: string; setSub: (s: string) => void; onRestore: (L: Ledger) => void; onReset: () => void }) {
   const { L, set } = c, p = L.profile;
   const tab = TABS.some((t) => t[0] === sub) ? sub : "profile";
-  const prof = (k: keyof typeof p) => (e: React.FocusEvent<HTMLInputElement>) => { const v = e.target.value.trim(); if (v !== (p[k] || "")) set((x) => ({ ...x, profile: { ...x.profile, [k]: v } }), "Saved"); };
+  const prof = (k: keyof typeof p) => (e: React.FocusEvent<HTMLInputElement>) => {
+    const v = e.target.value.trim();
+    if (v === (p[k] || "")) return;
+    set((x) => ({ ...x, profile: { ...x.profile, [k]: v } }), "Saved");
+    // Name and mobile also update the account the Super admin sees.
+    if ((k === "name" || k === "mobile") && c.me && !L.demo && v) fetch("/api/me/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ [k]: v }) }).then(async (r) => { const d = await r.json(); if (r.ok) c.setMe({ ...c.me!, ...d.user }); else c.toast(d.error || "Could not update your account"); }).catch(() => {});
+  };
+  const photo = async (file?: File | null) => {
+    try {
+      const ph = file ? await readImage(file, 200, 60000) : "";
+      if (!L.demo && c.me) { const r = await fetch("/api/me/profile", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ photo: ph }) }); const d = await r.json(); if (!r.ok) throw new Error(d.error); c.setMe({ ...c.me, ...d.user }); }
+      else if (c.me) c.setMe({ ...c.me, photo: ph || undefined });
+      c.toast(ph ? "Photo saved" : "Photo removed");
+    } catch (e) { c.toast((e as Error).message || "Could not use that image"); }
+  };
   const [pwOpen, setPwOpen] = useState(false);
   const nm = p.name || "Your name", ini = nm.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
   return (
     <div className="page">
       <div className="hx" style={{ alignItems: "center" }}>
-        <div className="row" style={{ gap: 14, flexWrap: "nowrap" }}><span className="av" style={{ width: 58, height: 58, fontSize: 20, background: "rgba(255,255,255,.22)", color: "#fff" }}>{ini}</span><div><div className="big" style={{ fontSize: 26 }}>{nm}</div><div className="sub">{p.email || p.mobile || "Private ledger"}</div></div></div>
-        {L.demo && <span className="pill" style={{ "--c": "#fff", background: "rgba(255,255,255,.2)" } as React.CSSProperties}>Demo</span>}
+        <div className="row" style={{ gap: 14, flexWrap: "nowrap" }}><span className="av" style={{ width: 58, height: 58, fontSize: 20, background: "rgba(255,255,255,.22)", color: "#fff", overflow: "hidden" }}>{c.me?.photo ? <img alt="" src={c.me.photo} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ini}</span><div><div className="big" style={{ fontSize: 26 }}>{nm}</div><div className="sub">{p.email || p.mobile || "Private ledger"}</div></div></div>
+        <span className="row" style={{ gap: 6 }}>{L.demo && <span className="pill" style={{ "--c": "#fff", background: "rgba(255,255,255,.2)" } as React.CSSProperties}>Demo</span>}<button className="pill" style={{ "--c": "#fff", background: "rgba(255,255,255,.2)", border: 0, cursor: "pointer" } as React.CSSProperties} onClick={() => setSub("plan")}><Icon n="star" s={13} />{planName(c.site, c.plan)} plan</button></span>
       </div>
       <div className="seg" style={{ marginBottom: 14 }}>{TABS.map(([k, l, n]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setSub(k)}><Icon n={n} s={16} />{l}</button>)}</div>
 
+      {tab === "plan" && <PlanTab c={c} />}
+      {tab === "profile" && c.me && (
+        <div className="card"><div className="row" style={{ gap: 16, flexWrap: "nowrap" }}>
+          <span className="av" style={{ width: 72, height: 72, fontSize: 24, overflow: "hidden", flex: "none" }}>{c.me.photo ? <img alt="" src={c.me.photo} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : ini}</span>
+          <div style={{ flex: 1, minWidth: 0 }}><h2 style={{ margin: "0 0 4px" }}><Icon n="user" />Profile photo</h2><div className="mut small">Shown on your profile and to the Super admin. Use a clear photo of your face.</div>
+            <div className="row" style={{ marginTop: 8, gap: 8 }}><label className="btn sm" style={{ margin: 0, cursor: "pointer", color: "#fff" }}>{c.me.photo ? "Change photo" : "Upload photo"}<input type="file" accept="image/*" hidden onChange={(e) => photo(e.target.files?.[0])} /></label>{c.me.photo && <button className="btn g sm" onClick={() => photo(null)}>Remove</button>}</div></div>
+        </div></div>
+      )}
       {tab === "profile" && (
         <div className="card" key={"pr" + L.demo}>
           <h2><Icon n="user" />Personal details</h2>
@@ -64,12 +88,14 @@ function Prefs({ c }: { c: Ctx }) {
         <h2 style={{ marginTop: 18 }}><Icon n="bell" />Reminders in the bell</h2>
         {([["emi", "EMI due dates"], ["bud", "Budget warnings"], ["p2p", "P2P due dates"], ["backup", "Backup reminders"]] as const).map(([k, l]) => <label className="chk" key={k}><input type="checkbox" checked={nt[k]} onChange={(e) => set((x) => ({ ...x, prefs: { ...x.prefs, nt: { ...x.prefs.nt, [k]: e.target.checked } } }))} />{l}</label>)}
       </div>
+      {c.can("family") && (
       <div className="card">
         <h2><Icon n="users" />Family members</h2>
         <p className="mut small" style={{ marginTop: -6 }}>Add the people who share this ledger. When you add an expense you can choose who spent it.</p>
         <div className="chips" style={{ marginBottom: 10 }}>{L.members.map((m) => <button key={m} className="on" onClick={() => set((x) => ({ ...x, members: x.members.filter((y) => y !== m) }))} aria-label={"Remove " + m}>{m} ✕</button>)}{!L.members.length && <span className="mut small">No members yet.</span>}</div>
         <div className="row"><input value={mem} onChange={(e) => setMem(e.target.value)} maxLength={24} placeholder="Name, e.g. Priya" style={{ maxWidth: 260 }} /><button className="btn" onClick={() => { const v = mem.trim(); if (v && !L.members.includes(v)) set((x) => ({ ...x, members: [...x.members, v] }), "Member added"); setMem(""); }}>Add</button></div>
       </div>
+      )}
       <div className="card">
         <h2><Icon n="grid" />My categories</h2>
         <div className="chips" style={{ marginBottom: 10 }}>{[...L.cx.exp.map((x) => ["exp", x]), ...L.cx.inc.map((x) => ["inc", x])].map(([k, x]) => <button key={k + x} className="on" onClick={() => set((y) => ({ ...y, cx: { ...y.cx, [k]: y.cx[k as "exp" | "inc"].filter((z) => z !== x) } }))}>{x} ✕</button>)}{!L.cx.exp.length && !L.cx.inc.length && <span className="mut small">You have not added your own categories.</span>}</div>

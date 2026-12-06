@@ -12,7 +12,7 @@ export default function Dashboard({ c, onHide }: { c: Ctx; onHide: () => void })
   const months = lastMonths(6, month).map((m) => { const x = stats(L, m); return { m, inc: x.inc, exp: x.exp }; });
   const mx = Math.max(1, ...months.flatMap((m) => [m.inc, m.exp]));
   const recent = s.T.slice().sort((a, b) => b.date.localeCompare(a.date) || 0).slice(0, 6);
-  const kp = (n: IconName, col: string, t: string, v: React.ReactNode, sub: string, to?: Parameters<typeof go>[0]) => (
+  const kp = (n: IconName, col: string, t: string, v: React.ReactNode, sub: string, to0?: Parameters<typeof go>[0], to = c.can("dd") ? to0 : undefined) => (
     <div className={"kp" + (to ? " clk" : "")} onClick={to ? () => go(to) : undefined} role={to ? "button" : undefined} tabIndex={to ? 0 : undefined} onKeyDown={to ? (e) => e.key === "Enter" && go(to) : undefined}>
       <span className="t"><Chip n={n} c={col} size="xs" />{t}</span><span className="v">{v}</span><span className="s">{sub}</span>
     </div>

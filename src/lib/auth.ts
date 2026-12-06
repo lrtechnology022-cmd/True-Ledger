@@ -17,12 +17,22 @@ export const SESSION_COOKIE = "tl_session";
 const SESSION_DAYS = 30;
 
 export interface AdminCred { email: string; name: string; hash: string; v: number }
+export interface PayRec { plan: string; amt: number; per: string; utr: string; t: number; ref: number; by: string }
 export interface User {
   id: string; name: string; email: string; mobile: string; hash: string; v: number;
   joined: number; last?: number; status: "active" | "suspended";
+  /** Account type chosen at sign-up, the confirmed plan, a requested plan and paid-plan details. */
+  acct?: "PERSONAL" | "FAMILY" | "BOTH"; plan?: string; want?: string; until?: number | null;
+  hist?: PayRec[]; rej?: { ref: number; utr: string; t: number; reason: string }; photo?: string; resetReq?: number;
+  /** Company membership: while the company's paid plan is active, it applies to this user. */
+  co?: { id: string; name: string; plan?: string; until?: number | null };
 }
-export type PublicUser = Omit<User, "hash" | "v">;
-export const pub = ({ hash: _h, v: _v, ...u }: User): PublicUser => u;
+export type PublicUser = Omit<User, "hash" | "v"> & { plan: string; own: string; viaCo: boolean; expired: boolean };
+const coActive = (u: User) => !!(u.co?.plan && u.co.plan !== "free" && (!u.co.until || u.co.until > Date.now()));
+/** The plan in force: an active company plan first, then the user's own (a paid plan past its end date falls back to Free). */
+export const planOf = (u: User) => (coActive(u) ? u.co!.plan! : u.plan && u.plan !== "free" && u.until && u.until < Date.now() ? "free" : u.plan || "free");
+export const ownPlan = (u: User) => (u.plan && u.plan !== "free" && u.until && u.until < Date.now() ? "free" : u.plan || "free");
+export const pub = ({ hash: _h, v: _v, ...u }: User): PublicUser => ({ ...u, own: u.plan || "free", plan: planOf(u as User), viaCo: coActive(u as User), expired: !!(u.plan && u.plan !== "free" && u.until && u.until < Date.now()) });
 export interface Session { k: "u" | "a"; id: string; v: number; exp: number }
 
 /* ---------- passwords ---------- */
@@ -36,10 +46,10 @@ export async function verifyPassword(pw: string, stored: string) {
   const expected = Buffer.from(h, "hex");
   return timingSafeEqual(expected, await scrypt(pw, Buffer.from(s, "hex"), expected.length));
 }
-export function checkPassword(pw: unknown): string {
+export function checkPassword(pw: unknown, min = 8): string {
   const p = typeof pw === "string" ? pw : "";
-  if (p.length < 8 || p.length > 100) throw new HttpError(400, "Use a password of 8 or more characters.");
-  if (new Set(p).size < 4) throw new HttpError(400, "That password is too easy to guess.");
+  if (p.length < min || p.length > 100) throw new HttpError(400, `Use a password of ${min} or more characters.`);
+  if (new Set(p).size < (min >= 10 ? 5 : 4)) throw new HttpError(400, "That password is too easy to guess.");
   return p;
 }
 
@@ -96,6 +106,8 @@ function getSecret() {
   })().catch((e) => { secretPromise = null; throw e; });
   return secretPromise;
 }
+/** Server secret, also the base for encrypting stored payment keys. */
+export const serverSecret = () => getSecret();
 const sign = async (d: string) => createHmac("sha256", await getSecret()).update(d).digest("base64url");
 
 export async function setSession(res: NextResponse, k: "u" | "a", id: string, v: number) {

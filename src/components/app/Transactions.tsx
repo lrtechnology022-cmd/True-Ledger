@@ -29,7 +29,7 @@ export default function Transactions({ c }: { c: Ctx }) {
         <div><div className="k">{monthLabel(month)}</div><div className="big">{list.length} entr{list.length === 1 ? "y" : "ies"}</div><div className="sub">Money in {fmt(tin)} · Money out {fmt(tout)}</div></div>
         <div className="row no-print">
           <button className="btn sm glass" onClick={() => c.addTx()}><Icon n="plus" s={16} />Add</button>
-          <button className="btn sm glass" disabled={!list.length} onClick={() => download(`true-ledger-transactions-${month}.csv`, txCsv(L, list))}><Icon n="download" s={16} />Export CSV</button>
+          <button className="btn sm glass" disabled={!list.length} title={c.can("tx_csv") ? undefined : "Exporting transactions is not in your plan"} onClick={() => (c.can("tx_csv") ? download(`true-ledger-transactions-${month}.csv`, txCsv(L, list)) : (c.toast("Export is not in your plan. See Settings → Plan."), c.go("set", "plan")))}><Icon n={c.can("tx_csv") ? "download" : "lock"} s={16} />Export CSV</button>
         </div>
       </div>
       <div className="card">

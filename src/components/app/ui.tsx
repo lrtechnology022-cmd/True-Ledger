@@ -3,8 +3,10 @@ import { useEffect, useRef } from "react";
 import Icon, { type IconName } from "../Icon";
 import { CatChip, Chip, catColor } from "../Brand";
 import { type Ledger, type Tx, accName, dateLabel, fmt, isIn, txLabel } from "@/lib/ledger";
+import type { FeatKey, SiteConfig } from "@/lib/site";
 
-export type Tab = "dash" | "tx" | "acc" | "loan" | "p2p" | "bud" | "rep" | "set";
+export type Tab = "dash" | "tx" | "acc" | "loan" | "p2p" | "bud" | "rep" | "fam" | "set";
+export interface Me { id: string; name: string; email: string; mobile: string; plan: string; own?: string; viaCo?: boolean; co?: { id: string; name: string; plan?: string; until?: number | null }; want?: string; until?: number | null; expired?: boolean; photo?: string; acct?: string }
 export interface Ctx {
   L: Ledger;
   set: (f: (L: Ledger) => Ledger, msg?: string) => void;
@@ -13,6 +15,24 @@ export interface Ctx {
   toast: (m: string) => void;
   addTx: (preset?: Partial<Tx>) => void;
   hide: boolean;
+  /** Plan-based access: what the user's plan includes (set by the Super admin). */
+  can: (k: FeatKey) => boolean;
+  plan: string; site: SiteConfig; me: Me | null;
+  setPlan: (p: string) => void;
+  setMe: (m: Me) => void;
+}
+
+/** Shown in place of a feature the user's plan does not include. */
+export function LockCard({ c, title }: { c: Ctx; title: string }) {
+  const p = c.site.plans.find((x) => x.id === c.plan);
+  return (
+    <div className="card lockc">
+      <div className="row" style={{ gap: 12, flexWrap: "nowrap", alignItems: "flex-start" }}>
+        <span className="gi" style={{ "--c": "#B7791F", width: 44, height: 44 } as React.CSSProperties}><Icon n="lock" s={20} /></span>
+        <div><h2 style={{ margin: 0 }}>{title}</h2><p className="mut" style={{ margin: "4px 0 8px" }}>This is not included in your {p?.n || "Free"} plan. Choose a plan that includes it.</p><button className="btn" onClick={() => c.go("set", "plan")}><Icon n="zap" s={16} />See plans</button></div>
+      </div>
+    </div>
+  );
 }
 
 /** Modal built on the native <dialog>: Escape and the backdrop close it, focus is trapped by the browser. */

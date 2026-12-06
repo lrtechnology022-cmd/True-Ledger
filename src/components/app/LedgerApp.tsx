@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Icon, { type IconName } from "../Icon";
-import { Logo, LrCredit, Wordmark } from "../Brand";
+import { Logo, LrCredit, Wordmark, setBanks } from "../Brand";
 import ChatAssistant from "../site/ChatAssistant";
 import { ThemeButton } from "../site/SiteHeader";
 import { KEY, type Ledger, type Tx, accBal, blank, demoLedger, fmt, normalise, thisMonth } from "@/lib/ledger";
-import { type Ctx, type Tab, Dialog } from "./ui";
+import { type Ctx, type Me, type Tab, Dialog, LockCard } from "./ui";
+import { DEF_SITE, type FeatKey, type SiteConfig, planColor, planFeats, planName } from "@/lib/site";
+import Family from "./Family";
 import { alerts } from "./alerts";
 import Dashboard from "./Dashboard";
 import Transactions from "./Transactions";
@@ -18,10 +20,13 @@ import Reports from "./Reports";
 import Settings from "./Settings";
 import AddTx from "./AddTx";
 
-const NAV: [Tab, string, IconName][] = [["dash", "Dashboard", "grid"], ["tx", "Transactions", "list"], ["acc", "Accounts", "bank"], ["loan", "Loans & EMIs", "percent"], ["p2p", "P2P lending", "users"], ["bud", "Budgets & goals", "target"], ["rep", "Reports", "chart"], ["set", "Settings", "settings"]];
+const NAV0: [Tab, string, IconName][] = [["dash", "Dashboard", "grid"], ["tx", "Transactions", "list"], ["acc", "Accounts", "bank"], ["loan", "Loans & EMIs", "percent"], ["p2p", "P2P lending", "users"], ["bud", "Budgets & goals", "target"], ["rep", "Reports", "chart"], ["fam", "Family", "users"], ["set", "Settings", "settings"]];
+/** Screens a plan can lock: the feature and the name shown on the lock card. */
+const LOCK: Partial<Record<Tab, [FeatKey, string]>> = { loan: ["loans", "Loans and EMIs"], p2p: ["p2p", "P2P lending"], bud: ["budgets", "Budgets"], fam: ["family", "Family accounts"] };
 const TABS: [Tab | "more", string, IconName][] = [["dash", "Home", "grid"], ["tx", "Activity", "list"], ["acc", "Accounts", "bank"], ["loan", "EMIs", "percent"], ["more", "More", "menu"]];
 
-export interface Me { name: string; email: string; mobile: string }
+export type { Me };
+const sid = () => { try { let v = sessionStorage.getItem("tl-sid"); if (!v) { v = Math.random().toString(36).slice(2, 14); sessionStorage.setItem("tl-sid", v); } return v; } catch { return "x" + Date.now(); } };
 
 /** A ledger left in this browser by the earlier device-only version; it moves into the account on first login. */
 function load(): Ledger | null {
@@ -37,18 +42,26 @@ export default function LedgerApp() {
   const [tab, setTab] = useState<Tab>("dash"), [sub, setSub] = useState("profile"), [month, setMonth] = useState(thisMonth());
   const [side, setSide] = useState(false), [hide, setHide] = useState(false), [toastMsg, setToast] = useState("");
   const [add, setAdd] = useState<null | Partial<Tx>>(null), [bell, setBell] = useState(false);
+  const [site, setSite] = useState<SiteConfig>(DEF_SITE), [demoPlan, setDemoPlan] = useState("free");
   const [me, setMe] = useState<Me | null>(null), [sync, setSync] = useState<"saved" | "saving" | "error">("saved");
   const tt = useRef(0), last = useRef(""), pend = useRef<Ledger | null>(null);
 
   useEffect(() => {
-    const demo = new URLSearchParams(location.search).get("demo") === "1";
+    const dq = new URLSearchParams(location.search).get("demo"), demo = !!dq && ["1", "user", "family"].includes(dq);
     try { setHide(localStorage.getItem("tl-hide") === "1"); } catch {}
+    { const q = new URLSearchParams(location.search), t = q.get("tab") as Tab | null; if (t && NAV0.some((n) => n[0] === t)) { setTab(t); const sb = q.get("sub"); if (sb) setSub(sb); } }
+    fetch("/api/site", { cache: "no-store" }).then((r) => r.json()).then((x: SiteConfig) => { if (x?.plans) { setSite(x); setBanks(x.banks); } }).catch(() => {});
     (async () => {
       let role: string | null = null, user: Me | null = null;
       try { const r = await fetch("/api/auth/me", { cache: "no-store" }); const d = await r.json(); role = d.role; user = d.user || null; } catch {}
       if (role === "admin" && !demo) { location.replace("/admin"); return; }
       if (role === "user" && user) setMe(user);
-      if (demo) { setL(demoLedger()); setPhase("app"); return; }
+      if (demo) {
+        const x = demoLedger();
+        if (dq === "family") { setDemoPlan("family"); x.profile = { ...x.profile, name: "Sharma Family", email: "demo.family@trueledger.demo" }; }
+        else { setDemoPlan("free"); x.members = []; x.tx = x.tx.map(({ by: _b, ...t }) => t); x.profile = { ...x.profile, name: "Demo User", email: "demo.user@trueledger.demo" }; }
+        setL(x); setPhase("app"); return;
+      }
       if (role !== "user" || !user) { setPhase("welcome"); return; }
       try {
         const r = await fetch("/api/ledger", { cache: "no-store" });
@@ -88,6 +101,14 @@ export default function LedgerApp() {
     return () => clearTimeout(t);
   }, [L, phase, me]);
 
+  // "Online now" for the Super admin: a heartbeat every minute while the app is open.
+  useEffect(() => {
+    if (phase !== "app") return;
+    const s = sid(), f = () => { if (document.visibilityState === "visible") fetch("/api/presence", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sid: s, app: true }) }).catch(() => {}); };
+    f(); const t = setInterval(f, 60e3);
+    return () => clearInterval(t);
+  }, [phase]);
+
   // Don't lose the last change when the tab closes.
   useEffect(() => {
     const f = () => { if (pend.current) putLedger(pend.current, true).catch(() => {}); };
@@ -114,18 +135,24 @@ export default function LedgerApp() {
   if (phase === "loading") return <div className="welcome"><div className="aurora" /><Wordmark size={56} /></div>;
   if (phase === "welcome") return <Welcome onDemo={() => enter(demoLedger())} failed={sync === "error"} />;
 
-  const c: Ctx = { L, set, month, go, toast, addTx, hide };
+  const plan = L.demo ? demoPlan : me?.plan || "free", feats = planFeats(site, plan);
+  const can = (k: FeatKey) => feats.includes(k);
+  const c: Ctx = { L, set, month, go, toast, addTx, hide, can, plan, site, me, setPlan: setDemoPlan, setMe: (m) => setMe(m) };
+  const NAV = NAV0.filter(([k]) => k !== "fam" || can("family"));
+  const lock = LOCK[tab], locked = !!lock && !can(lock[0]);
+  const top = site.plans[site.plans.length - 1];
   const al = alerts(L), bal = L.acc.reduce((s, a) => s + accBal(L, a), 0);
   const nm = (L.profile.name || (L.demo ? "" : me?.name) || "").trim(), first = nm.split(/\s+/)[0], h = new Date().getHours();
-  const title = NAV.find((n) => n[0] === tab)![1];
+  const title = (NAV0.find((n) => n[0] === tab) || NAV0[0])[1];
 
   return (
     <div className={"shell has-tabbar" + (side ? " mo" : "")}>
       <div className="scrim" onClick={() => setSide(false)} />
       <aside className="side" aria-label="Main menu">
         <div className="row sp" style={{ flexWrap: "nowrap" }}><Link href="/" style={{ textDecoration: "none" }}><Wordmark size={40} /></Link><button className="ib menu-btn" style={{ background: "rgba(255,255,255,.1)", color: "#fff", borderColor: "rgba(255,255,255,.2)" }} onClick={() => setSide(false)} aria-label="Close menu"><Icon n="x" s={18} /></button></div>
-        <button className="pc" onClick={() => go("set", "profile")}><span className="av">{(nm || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span><span className="grow"><b>{nm || me?.name || "Add your name"}</b><div className="mt">{L.demo ? "Demo · sample data" : me?.email || me?.mobile || "Private ledger"}</div></span></button>
-        <nav>{NAV.map(([k, l, n]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}><Icon n={n} />{l}</button>)}</nav>
+        <button className="pc" onClick={() => go("set", "profile")}><span className="av" style={{ overflow: "hidden" }}>{me?.photo && !L.demo ? <img alt="" src={me.photo} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (nm || "?").split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()}</span><span className="grow"><b>{nm || me?.name || "Add your name"}</b><div className="mt">{L.demo ? "Demo · sample data" : me?.email || me?.mobile || "Private ledger"}</div></span></button>
+        <nav>{NAV.map(([k, l, n]) => { const lk = (LOCK[k] && !can(LOCK[k]![0])) || (k === "rep" && !can("rep_view")); return <button key={k} className={tab === k ? "on" : ""} onClick={() => go(k)} aria-current={tab === k ? "page" : undefined}><Icon n={n} />{l}{lk && <span style={{ marginLeft: "auto", opacity: 0.7 }}><Icon n="lock" s={13} /></span>}</button>; })}</nav>
+        <div className="splan"><span className="pill" style={{ "--c": planColor(site, plan) } as React.CSSProperties}><Icon n="star" s={12} />{planName(site, plan)} plan</span>{top && plan !== top.id && <button className="btn upg" onClick={() => go("set", "plan")}><Icon n="zap" s={16} />Upgrade plan</button>}</div>
         <div className="sbal">Available balance<b>{hide ? "₹ ••••••" : fmt(bal)}</b></div>
         <button className="out" onClick={reset}><Icon n="logout" s={18} />{L.demo ? "Exit demo" : "Log out"}</button>
       </aside>
@@ -147,16 +174,18 @@ export default function LedgerApp() {
           {tab === "dash" && <Dashboard c={c} onHide={() => { const v = !hide; setHide(v); try { localStorage.setItem("tl-hide", v ? "1" : "0"); } catch {} }} />}
           {tab === "tx" && <Transactions c={c} />}
           {tab === "acc" && <Accounts c={c} />}
-          {tab === "loan" && <Loans c={c} />}
-          {tab === "p2p" && <P2PView c={c} />}
-          {tab === "bud" && <Budgets key={month + (L.demo ? "d" : "")} c={c} />}
+          {locked && <div className="page"><LockCard c={c} title={lock![1]} /></div>}
+          {tab === "loan" && !locked && <Loans c={c} />}
+          {tab === "p2p" && !locked && <P2PView c={c} />}
+          {tab === "bud" && !locked && <Budgets key={month + (L.demo ? "d" : "")} c={c} />}
+          {tab === "fam" && !locked && <Family c={c} />}
           {tab === "rep" && <Reports key={month} c={c} />}
           {tab === "set" && <Settings c={c} sub={sub} setSub={setSub} onReset={reset} onRestore={(x) => { enter({ ...x, demo: false }); toast("Backup restored"); }} />}
         </main>
         <footer style={{ padding: "30px 0 10px" }}><LrCredit /></footer>
       </div>
       <nav className="tabbar" aria-label="Quick">
-        {TABS.map(([k, l, n]) => <button key={k} className={(k === "more" ? ["p2p", "bud", "rep", "set"].includes(tab) : tab === k) ? "on" : ""} onClick={() => (k === "more" ? setSide(true) : go(k))}><Icon n={n} s={22} />{l}</button>)}
+        {TABS.map(([k, l, n]) => <button key={k} className={(k === "more" ? ["p2p", "bud", "rep", "fam", "set"].includes(tab) : tab === k) ? "on" : ""} onClick={() => (k === "more" ? setSide(true) : go(k))}><Icon n={n} s={22} />{l}</button>)}
       </nav>
       <button className="btn fab" onClick={() => addTx()} aria-label="Add transaction"><Icon n="plus" s={22} /><span className="fl">Add transaction</span></button>
       {add && <AddTx L={L} preset={add} close={() => setAdd(null)} onSave={(t) => { set((x) => ({ ...x, tx: [...x.tx, t] }), "Saved"); setAdd(null); }} />}

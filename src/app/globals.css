@@ -439,3 +439,66 @@ dialog.dlg[open] { animation: pop .22s ease }
 .sync { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 99px; white-space: nowrap; color: var(--inc); background: color-mix(in srgb, var(--inc) 12%, transparent) }
 .sync.saving { color: var(--mut); background: var(--bg2) }
 .sync.error { color: var(--exp); background: color-mix(in srgb, var(--exp) 12%, transparent) }
+
+/* ---------- login extras ---------- */
+.dv { display: flex; align-items: center; gap: 10px; color: var(--mut); font-size: 12px; margin: 16px 0 6px }
+.dv::before, .dv::after { content: ""; flex: 1; height: 1px; background: var(--ln) }
+.dmo { display: flex; gap: 8px; flex-wrap: wrap }
+
+/* ---------- Super admin control centre ---------- */
+.adh { align-items: center }
+.adk { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .08em; opacity: .85 }
+.lvd { display: inline-flex; align-items: center; gap: 7px; font-weight: 800; font-size: 12px; letter-spacing: .1em; background: rgba(255, 255, 255, .16); border: 1px solid rgba(255, 255, 255, .3); padding: 6px 12px; border-radius: 99px }
+.lvd i { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 0 rgba(74, 222, 128, .7); animation: lvp 1.6s infinite }
+@keyframes lvp { 70% { box-shadow: 0 0 0 9px rgba(74, 222, 128, 0) } 100% { box-shadow: 0 0 0 0 rgba(74, 222, 128, 0) } }
+.pnav { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 16px; padding: 4px; background: var(--bg2); border-radius: 16px }
+.pnav::-webkit-scrollbar { display: none }
+.pnav button { flex: none; position: relative; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 10px 14px; border-radius: 12px; font-weight: 700; color: var(--mut); cursor: pointer; white-space: nowrap }
+.pnav button.on { background: var(--sf); color: var(--pri); box-shadow: var(--sh) }
+.dotb { position: absolute; top: 7px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #E5484D }
+.avt { display: inline-grid; place-items: center; border-radius: 50%; color: #fff; font-weight: 800; flex: none; object-fit: cover; overflow: hidden }
+.leg { display: flex; align-items: center; gap: 10px; margin: 8px 0; font-size: 14px }
+.leg i { width: 12px; height: 12px; border-radius: 4px; flex: none }
+.leg span { flex: 1 }
+.rb { display: flex; align-items: flex-end; gap: 8px; height: 150px }
+.rb div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; font-size: 11px; color: var(--mut); height: 100%; min-width: 0 }
+.rb i { display: block; width: 100%; max-width: 46px; border-radius: 8px 8px 2px 2px; background: linear-gradient(180deg, #34d399, #087f5b) }
+.ug { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(310px, 100%), 1fr)); margin-top: 14px }
+.uc { margin: 0 !important; display: grid; gap: 12px; align-content: start }
+.ucl { display: flex; align-items: center; gap: 10px; font-size: 13px; min-width: 0; color: var(--ink); text-decoration: none }
+.ucl span { overflow-wrap: anywhere } .ucl .ic { color: var(--pri); flex: none } .ucl.no { color: var(--mut) }
+a.ucl:hover span { text-decoration: underline }
+.od { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; flex: none; display: inline-block }
+.swn { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px }
+.swn button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--ln); background: var(--sf); color: var(--ink); font-weight: 700; cursor: pointer }
+.swn button.on { border-color: var(--pri); background: color-mix(in srgb, var(--pri) 12%, var(--sf)); color: var(--pri) }
+.swn small { background: var(--ln); color: var(--mut); border-radius: 99px; padding: 1px 8px; font-size: 11px }
+.edg { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); margin: 14px 0 }
+.ftc { display: flex !important; align-items: center; gap: 10px; margin: 0 !important; padding: 8px 10px; border: 1px solid var(--ln); border-radius: 10px; font-size: 13px !important; color: var(--ink) !important; cursor: pointer; font-weight: 600 !important }
+.ftc input { width: auto; accent-color: var(--pri) }
+.swc { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 }
+.swb { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--ln); cursor: pointer; padding: 0 }
+.pmeta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px }
+.pmeta div { background: var(--bg2); border-radius: 12px; padding: 8px 10px; font-size: 13px; min-width: 0; overflow-wrap: anywhere }
+.pmeta small { display: block; color: var(--mut); font-size: 11px; font-weight: 700; margin-bottom: 2px }
+.prev { background: linear-gradient(135deg, #0B1F3A, #087F5B 60%, #0E9F8E) !important; color: #fff; border: 0 !important }
+.annb { background: #FFC93C; color: #2B1B00; border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: 14px }
+.adm textarea { width: 100% }
+.splan { display: grid; gap: 8px; margin: 10px 0 }
+.splan .pill { justify-self: start; background: rgba(255, 255, 255, .14); color: #fff }
+.btn.upg { width: 100%; justify-content: center; background: linear-gradient(135deg, #FFB02E, #FF7A18); color: #2B1B00; border: 0 }
+.lockc { border-style: dashed !important; border-color: #B7791F !important }
+.note.warn { border-left-color: #E5484D; background: color-mix(in srgb, #E5484D 10%, var(--sf)) }
+.plg { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); margin: 14px 0 }
+.plg .plan { margin: 0; display: flex; flex-direction: column; gap: 8px; position: relative }
+.plg .plan.cur { border-color: var(--pri) }
+.plg .plan.pop { border: 2px solid #F5B83D }
+.plg .plan .tag { position: absolute; top: 12px; right: 12px; font-size: 10.5px; font-weight: 800; letter-spacing: .06em; background: #F5B83D; color: #2B1B00; padding: 3px 8px; border-radius: 99px }
+.plg .plan h3 { margin: 4px 0 0; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.plg .plan .price { font-family: var(--f-head), sans-serif; font-size: 24px; font-weight: 700 }
+.plg .plan ul { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; gap: 6px; font-size: 13.5px }
+.plg .plan li { display: flex; gap: 8px; align-items: flex-start } .plg .plan li .ic { color: var(--pri); flex: none; margin-top: 2px }
+.btn.block { width: 100%; justify-content: center }
+.annbar { position: relative; z-index: 31; background: #FFC93C; color: #2B1B00; text-align: center; font-weight: 700; font-size: 14px; padding: 8px 16px }
+.coap { margin-top: 12px; padding: 12px; border-radius: 14px; background: var(--bg2); display: grid; gap: 2px }
+.coap label { margin-top: 8px }

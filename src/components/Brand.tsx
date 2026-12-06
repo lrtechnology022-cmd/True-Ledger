@@ -1,4 +1,5 @@
 import Icon, { type IconName } from "./Icon";
+import { DEF_SITE, type BankDef } from "@/lib/site";
 
 /** True Ledger mark: a ledger book with a bookmark and a rupee coin. */
 export function Logo({ size = 40 }: { size?: number }) {
@@ -34,14 +35,9 @@ export function Wordmark({ size = 40 }: { size?: number }) {
 }
 
 /* Bank logos: known Indian banks and wallets get their colours and short name. */
-const BK: [string, string, string][] = [
-  ["state bank", "SBI", "#1F5FA8"], ["sbi", "SBI", "#1F5FA8"], ["hdfc", "HDFC", "#0B4F94"], ["icici", "ICICI", "#F37021"],
-  ["axis", "AXIS", "#97144D"], ["kotak", "KOTAK", "#E31837"], ["pnb", "PNB", "#A6192E"], ["punjab", "PNB", "#A6192E"],
-  ["baroda", "BoB", "#F26B21"], ["canara", "CAN", "#0A6EB4"], ["union", "UBI", "#D22630"], ["idfc", "IDFC", "#9D1D25"],
-  ["yes bank", "YES", "#0A4D8C"], ["indusind", "IND", "#7B2D3F"], ["bank of india", "BOI", "#1B4F9C"], ["odisha gramya", "OGB", "#0E7A3E"],
-  ["utkal", "UGB", "#2E7D32"], ["paytm", "Paytm", "#00B9F1"], ["phonepe", "PhPe", "#5F259F"], ["google pay", "GPay", "#4285F4"], ["gpay", "GPay", "#4285F4"],
-  ["amazon", "APay", "#232F3E"],
-];
+/* The list comes from the Super admin's Bank logos settings; setBanks swaps it in once loaded. */
+const BK: [string, string, string][] = DEF_SITE.banks.map((b) => [b.k, b.s, b.c]);
+export function setBanks(list: BankDef[]) { if (list?.length) BK.splice(0, BK.length, ...list.map((b) => [b.k, b.s, b.c] as [string, string, string])); }
 export const BANKS = ["State Bank of India", "HDFC Bank", "ICICI Bank", "Axis Bank", "Kotak Mahindra Bank", "Punjab National Bank", "Bank of Baroda", "Canara Bank", "Union Bank of India", "IDFC FIRST Bank", "Yes Bank", "IndusInd Bank", "Bank of India", "Odisha Gramya Bank", "Utkal Grameen Bank", "Paytm Wallet", "PhonePe Wallet", "Amazon Pay"];
 
 export function BankLogo({ name, type, sm }: { name: string; type?: string; sm?: boolean }) {
