@@ -9,6 +9,8 @@ export const metadata: Metadata = {
   title: "True Ledger – Income, Expense & EMI Tracker",
   description: "Track salary, spending, bank accounts, UPI, loans, EMIs and money you lend or borrow. Private by design: your data stays on your device.",
   applicationName: "True Ledger",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "True Ledger", statusBarStyle: "default" },
   openGraph: { title: "True Ledger – Every rupee in, every rupee out, every EMI due", description: "Simple, private money tracking for Indian households.", type: "website" },
 };
 export const viewport: Viewport = {

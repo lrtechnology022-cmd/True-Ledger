@@ -1,0 +1,10 @@
+{
+  "name": "True Ledger – Income, Expense & EMI Tracker",
+  "short_name": "True Ledger",
+  "description": "Every rupee in, every rupee out, every EMI due.",
+  "start_url": "/app",
+  "display": "standalone",
+  "background_color": "#F4F8FB",
+  "theme_color": "#087F5B",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
